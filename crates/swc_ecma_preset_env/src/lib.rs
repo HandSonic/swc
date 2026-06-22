@@ -159,7 +159,7 @@ where
         options.env.es2018.object_rest_spread = true;
     }
 
-    if !caniuse(Feature::AsyncToGenerator) {
+    if !caniuse(Feature::AsyncToGenerator) || !caniuse(Feature::AsyncGeneratorFunctions) {
         options.env.es2017.async_to_generator = true;
     }
 
@@ -285,7 +285,6 @@ where
     //    ObjectSuper,
     //    DotAllRegex,
     //    UnicodeRegex,
-    //    AsyncGeneratorFunctions,
     //    UnicodePropertyRegex,
     //    JsonStrings,
     //    NamedCapturingGroupsRegex,
@@ -822,6 +821,11 @@ impl Caniuse for EsVersion {
 
             // ES2017
             Feature::AsyncToGenerator => *self >= EsVersion::Es2017,
+
+            // ES2018 (async generators are ES2018 spec, but handled by the
+            // ES2017 async_to_generator pass; gate separately so targets that
+            // support async/await but not async generators still downlevel)
+            Feature::AsyncGeneratorFunctions => *self >= EsVersion::Es2018,
 
             // ES2016
             Feature::ExponentiationOperator => *self >= EsVersion::Es2016,
