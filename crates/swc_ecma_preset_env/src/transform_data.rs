@@ -8,7 +8,7 @@ use string_enum::StringEnum;
 
 impl Feature {
     pub fn should_enable(self, target: &Versions, bugfixes: bool, default: bool) -> bool {
-        let f = if bugfixes {
+        let f = if bugfixes && BUGFIX_FEATURES.contains_key(&self) {
             &BUGFIX_FEATURES[&self]
         } else {
             if !FEATURES.contains_key(&self) {
@@ -430,6 +430,54 @@ mod tests {
                 ..Default::default()
             },
             true,
+            false
+        ));
+    }
+
+    #[test]
+    fn async_generator_functions_chrome_threshold() {
+        // Chrome 63 shipped async generators. Chrome 55-62 supports async/await
+        // but NOT async generators, so the feature must still be enabled there.
+        assert!(Feature::AsyncGeneratorFunctions.should_enable(
+            &BrowserData {
+                chrome: Some("55.0.0".parse().unwrap()),
+                ..Default::default()
+            },
+            false,
+            false
+        ));
+        assert!(Feature::AsyncGeneratorFunctions.should_enable(
+            &BrowserData {
+                chrome: Some("60.0.0".parse().unwrap()),
+                ..Default::default()
+            },
+            false,
+            false
+        ));
+        assert!(Feature::AsyncGeneratorFunctions.should_enable(
+            &BrowserData {
+                chrome: Some("62.0.0".parse().unwrap()),
+                ..Default::default()
+            },
+            false,
+            false
+        ));
+
+        // Chrome 63+ natively supports async generators; no transform needed.
+        assert!(!Feature::AsyncGeneratorFunctions.should_enable(
+            &BrowserData {
+                chrome: Some("63.0.0".parse().unwrap()),
+                ..Default::default()
+            },
+            false,
+            false
+        ));
+        assert!(!Feature::AsyncGeneratorFunctions.should_enable(
+            &BrowserData {
+                chrome: Some("80.0.0".parse().unwrap()),
+                ..Default::default()
+            },
+            false,
             false
         ));
     }
